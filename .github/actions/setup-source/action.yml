@@ -22,24 +22,35 @@ runs:
       shell: bash
       run: |
         echo "=== Downloading browser source v${{ inputs.remote_version }} ==="
-        DOWNLOAD_URL="https://github.com/bitwarden/clients/releases/download/${{ inputs.remote_tag }}/browser-source-${{ inputs.remote_version }}.zip"
-        echo "Download URL: $DOWNLOAD_URL"
+        BASE_URL="https://github.com/bitwarden/clients/releases/download/${{ inputs.remote_tag }}"
+        CANDIDATE_URLS=(
+          "${BASE_URL}/oss-browser-source-${{ inputs.remote_version }}.zip"
+          "${BASE_URL}/browser-source-${{ inputs.remote_version }}.zip"
+        )
 
-        # Download with retry mechanism
-        for i in {1..3}; do
-          echo "Download attempt $i/3..."
-          if curl -L -f -o browser-source.zip "$DOWNLOAD_URL"; then
-            echo "✅ Download successful"
-            break
-          else
-            echo "❌ Download attempt $i failed"
-            if [[ $i -eq 3 ]]; then
-              echo "❌ All download attempts failed"
-              exit 1
+        # Download with fallback across upstream asset naming conventions and retry mechanism
+        downloaded=false
+        for DOWNLOAD_URL in "${CANDIDATE_URLS[@]}"; do
+          echo "Trying Download URL: $DOWNLOAD_URL"
+          for i in {1..3}; do
+            echo "Download attempt $i/3..."
+            if curl -L -f -o browser-source.zip "$DOWNLOAD_URL"; then
+              echo "✅ Download successful from $DOWNLOAD_URL"
+              downloaded=true
+              break 2
+            else
+              echo "❌ Download attempt $i failed"
+              if [[ $i -lt 3 ]]; then
+                sleep 5
+              fi
             fi
-            sleep 5
-          fi
+          done
         done
+
+        if [[ "$downloaded" != "true" ]]; then
+          echo "❌ All download attempts failed"
+          exit 1
+        fi
 
         # Verify download
         if [[ ! -f "browser-source.zip" || $(stat -c%s browser-source.zip) -lt 1000000 ]]; then

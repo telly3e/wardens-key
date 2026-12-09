@@ -6,6 +6,7 @@ on:
       - 'main'
     paths:
       - '.github/workflows/build-and-release.yml'
+      - '.github/actions/**'
       - 'hasPremiumFromAnySource.patch'
     tags:
       - 'browser-v*'
@@ -13,6 +14,7 @@ on:
     types: [opened, synchronize]
     paths:
       - '.github/workflows/build-and-release.yml'
+      - '.github/actions/**'
       - 'hasPremiumFromAnySource.patch'
   workflow_dispatch:
     inputs:
@@ -289,6 +291,10 @@ jobs:
           echo "=== Building ${{ matrix.name }} extension ==="
           echo "Running command: npm run ${{ matrix.npm_command }}"
           npm run ${{ matrix.npm_command }}
+          if [[ ! -f "dist/${{ matrix.archive_name }}" && -f "dist/oss-${{ matrix.archive_name }}" ]]; then
+            echo "Normalizing dist/oss-${{ matrix.archive_name }} -> dist/${{ matrix.archive_name }}"
+            mv "dist/oss-${{ matrix.archive_name }}" "dist/${{ matrix.archive_name }}"
+          fi
           echo "=== Checking build output ==="
           ls -la dist/ || echo "No dist directory found"
         working-directory: browser-source/apps/browser
