@@ -171,6 +171,7 @@ jobs:
         with:
           name: browser-source
           path: ${{ steps.prepare-source.outputs.source_path }}
+          include-hidden-files: true
           if-no-files-found: error
 
   locales-test:
